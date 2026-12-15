@@ -7,9 +7,9 @@ then done; this bot answers every batch with exactly one reply of orders.
 Sizing is deliberately small, learned from a prior sprint where scaling a
 strategy up turned a -0.14 SOL result into -0.83 SOL while every top-10
 bot kept max drawdown under 8.7% and traded densely (median ~110 fills,
-~31 coins): fixed 0.035 SOL tranches, at most three per coin, at most
-1.05 SOL total exposure of the 10 SOL bankroll, a 4.5% portfolio
-drawdown budget that stops new risk, a tight -10% stop, and small
+~31 coins): fixed 0.025 SOL tranches, at most two per coin, at most
+0.75 SOL total exposure of the 10 SOL bankroll, a 4.5% portfolio
+drawdown budget that stops new risk, a tight -6% stop, and small
 guardrail probes so the 20-coin round-trip bar is banked early.
 
 Deterministic: no clock, no randomness, no network, no file reads. The
@@ -20,18 +20,18 @@ import json
 import sys
 
 SOL = 1_000_000_000
-TRANCHE = 35_000_000            # 0.035 SOL per buy
-MIN_BUY = 25_000_000            # never send a momentum buy below 0.025 SOL
+TRANCHE = 25_000_000            # 0.025 SOL per buy
+MIN_BUY = 20_000_000            # never send a momentum buy below 0.02 SOL
 PROBE_BUY = 15_000_000          # 0.015 SOL guardrail probe (bar is 0.01)
-MAX_TRANCHES = 3                # per coin: at most 0.105 SOL in one coin
-MAX_EXPOSURE = 1_050_000_000    # 1.05 SOL of the 10 SOL bankroll at risk
+MAX_TRANCHES = 2                # per coin: at most 0.05 SOL in one coin
+MAX_EXPOSURE = 750_000_000      # 0.75 SOL of the 10 SOL bankroll at risk
 BUY_SLIPPAGE_BPS = 1000
 SELL_SLIPPAGE_BPS = 10_000      # exits must fill
-STOP_RATIO = 0.90               # tight -10% stop on liquidation value
-TRAIL_ARM = 1.08                # trailing stop arms at +8%
-TRAIL_RATIO = 0.88              # exit 12% below the peak liquidation value
-HALF_AT = 1.45                  # sell half once at +45%
-TIME_STOP_SLOTS = 900
+STOP_RATIO = 0.94               # tight -6% stop on liquidation value
+TRAIL_ARM = 1.05                # trailing stop arms at +5%
+TRAIL_RATIO = 0.92              # exit 8% below the peak liquidation value
+HALF_AT = 1.30                  # sell half once at +30%
+TIME_STOP_SLOTS = 350
 STALE_SLOTS = 250
 COOLDOWN_SLOTS = 300
 DD_HALT_RATIO = 0.955           # equity -4.5%: no new momentum risk
@@ -311,24 +311,24 @@ class Bot:
     def entry_signal(self, mint, slot):
         c = self.curves[mint]
         age = slot - c.created
-        if c.complete or age < 25 or age > 3500:
+        if c.complete or age < 60 or age > 3500:
             return None
-        if c.real < 4 * SOL or c.real > 70 * SOL:
+        if c.real < 6 * SOL or c.real > 50 * SOL:
             return None
         if slot - c.creator_sold_slot < 100:
             return None
         w = self.window(c, slot, 40)
-        if w["net"] < 900_000_000 or w["buys"] < 5 or w["buyers"] < 4:
+        if w["net"] < 1_500_000_000 or w["buys"] < 8 or w["buyers"] < 6:
             return None
-        if w["share"] > 0.55 or w["big_sell"] > c.real // 5:
+        if w["share"] > 0.45 or w["big_sell"] > c.real // 5:
             return None
-        if w["move"] < 0.06 or w["move"] > 1.20:
+        if w["move"] < 0.10 or w["move"] > 0.90:
             return None
-        if w["high"] <= 0 or c.price() < w["high"] * 0.96:
+        if w["high"] <= 0 or c.price() < w["high"] * 0.98:
             return None
         newer = self.window(c, slot, 20)["net"]
         older = w["net"] - newer
-        if newer < older * 0.8:
+        if newer < older:
             return None
         return w["net"] * max(w["move"], 0.01)
 

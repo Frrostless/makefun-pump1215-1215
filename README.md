@@ -9,10 +9,10 @@ the make.fun bounty [Pump.fun 6H Paper Sprint (Dec 15)](https://make.fun/bounty/
 Paper money only; no real funds are traded.
 
 Strategy: depth-capped confirmed momentum with small fixed tranches
-(0.035 SOL, at most three per coin, 1.05 SOL total exposure of the
+(0.025 SOL, at most two per coin, 0.75 SOL total exposure of the
 10 SOL bankroll), entries only on accelerating multi-buyer inflow near
-the window high, and exits on creator sells, flow fade, a tight -10%
-stop, a trailing stop once in profit, a half sale at +45%, and a time
+the window high, and exits on creator sells, flow fade, a tight -6%
+stop, a trailing stop once in profit, a half sale at +30%, and a time
 stop. A 4.5% portfolio drawdown budget stops new risk, and small
 guardrail probes keep the round-trip coin count ahead of pace. No
 clock, no randomness, no network: the same tape always produces the
